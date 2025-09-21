@@ -1,38 +1,24 @@
 import { View, Text, StyleSheet, TextInput, Pressable, FlatList, TouchableOpacity } from "react-native";
-import { useState } from "react";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useState, useContext } from "react";
 import { useNavigation } from "@react-navigation/native";
+import { UserContext } from "../../contexts/UserContext";
 
 export default function Schedule() {
   const navigation = useNavigation();
-
-  const [schedules, setSchedules] = useState([
-    { id: "1", subject: "Mathematics", time: "Monday & Wednesday - 9:00 AM" },
-    { id: "2", subject: "Filipino", time: "Monday & Wednesday - 8:00 AM" },
-    { id: "3", subject: "MAPEH", time: "Monday & Wednesday - 2:00 PM" },
-    { id: "4", subject: "Science", time: "Tuesday & Thursday - 10:30 AM" },
-    { id: "5", subject: "English", time: "Friday - 1:00 PM" },
-  ]);
+  const { schedules, addSchedule, editSchedule, deleteSchedule } = useContext(UserContext);
 
   const [subjectInput, setSubjectInput] = useState("");
   const [timeInput, setTimeInput] = useState("");
-
   const [editingId, setEditingId] = useState(null);
   const [editSubject, setEditSubject] = useState("");
   const [editTime, setEditTime] = useState("");
 
-  const addSchedule = () => {
-    if (subjectInput.trim() && timeInput.trim()) {
-      setSchedules([
-        ...schedules,
-        {
-          id: Date.now().toString(),
-          subject: subjectInput,
-          time: timeInput,
-        },
-      ]);
-      setSubjectInput("");
-      setTimeInput("");
-    }
+  const handleAddSchedule = async () => {
+    if (!subjectInput.trim() || !timeInput.trim()) return;
+    await addSchedule(subjectInput, timeInput);
+    setSubjectInput("");
+    setTimeInput("");
   };
 
   const startEditing = (item) => {
@@ -41,19 +27,12 @@ export default function Schedule() {
     setEditTime(item.time);
   };
 
-  const saveEdit = (id) => {
-    if (editSubject.trim() && editTime.trim()) {
-      setSchedules(
-        schedules.map((item) =>
-          item.id === id
-            ? { ...item, subject: editSubject, time: editTime }
-            : item
-        )
-      );
-      setEditingId(null);
-      setEditSubject("");
-      setEditTime("");
-    }
+  const saveEdit = async (id) => {
+    if (!editSubject.trim() || !editTime.trim()) return;
+    await editSchedule(id, editSubject, editTime);
+    setEditingId(null);
+    setEditSubject("");
+    setEditTime("");
   };
 
   const cancelEdit = () => {
@@ -62,22 +41,16 @@ export default function Schedule() {
     setEditTime("");
   };
 
+  const handleDelete = async (id) => {
+    await deleteSchedule(id);
+  };
+
   const renderItem = ({ item }) => (
     <View style={styles.card}>
       {editingId === item.id ? (
         <>
-          <TextInput
-            value={editSubject}
-            onChangeText={setEditSubject}
-            style={styles.smallInput}
-            placeholder="Subject"
-          />
-          <TextInput
-            value={editTime}
-            onChangeText={setEditTime}
-            style={styles.smallInput}
-            placeholder="Schedule"
-          />
+          <TextInput value={editSubject} onChangeText={setEditSubject} style={styles.input} placeholder="Subject" />
+          <TextInput value={editTime} onChangeText={setEditTime} style={styles.input} placeholder="Time" />
           <View style={styles.row}>
             <Pressable style={styles.saveButton} onPress={() => saveEdit(item.id)}>
               <Text style={styles.buttonText}>Save</Text>
@@ -90,136 +63,53 @@ export default function Schedule() {
       ) : (
         <>
           <Text style={styles.subject}>{item.subject}</Text>
-          <Text>{item.time}</Text>
-          <Pressable style={styles.editButton} onPress={() => startEditing(item)}>
-            <Text style={styles.buttonText}>Edit</Text>
-          </Pressable>
+          <Text style={styles.timeText}>{item.time}</Text>
+          <View style={styles.row}>
+            <Pressable style={styles.editButton} onPress={() => startEditing(item)}>
+              <Text style={styles.buttonText}>Edit</Text>
+            </Pressable>
+            <Pressable style={styles.deleteButton} onPress={() => handleDelete(item.id)}>
+              <Text style={styles.buttonText}>Delete</Text>
+            </Pressable>
+          </View>
         </>
       )}
     </View>
   );
 
   return (
-    <View style={styles.container}>
-      {/* Back Button */}
-      <TouchableOpacity 
-        style={styles.backButton} 
-        onPress={() => navigation.navigate("home")}
-      >
+    <SafeAreaView style={styles.container}>
+      <TouchableOpacity style={styles.backButton} onPress={() => navigation.navigate("home")}>
         <Text style={styles.backText}>← Back</Text>
       </TouchableOpacity>
 
       <Text style={styles.title}>📅 Class Schedule</Text>
 
-      <TextInput
-        style={styles.input}
-        placeholder="Subject"
-        value={subjectInput}
-        onChangeText={setSubjectInput}
-      />
-      <TextInput
-        style={styles.input}
-        placeholder="Schedule (e.g., Mon & Wed - 10:00 AM)"
-        value={timeInput}
-        onChangeText={setTimeInput}
-      />
-      <Pressable style={styles.addButton} onPress={addSchedule}>
+      <TextInput style={styles.input} placeholder="Subject" value={subjectInput} onChangeText={setSubjectInput} />
+      <TextInput style={styles.input} placeholder="Schedule (Mon & Wed - 10:00 AM)" value={timeInput} onChangeText={setTimeInput} />
+      <Pressable style={styles.addButton} onPress={handleAddSchedule}>
         <Text style={styles.buttonText}>Add Schedule</Text>
       </Pressable>
 
-      <FlatList
-        data={schedules}
-        keyExtractor={(item) => item.id}
-        renderItem={renderItem}
-      />
-    </View>
+      <FlatList data={schedules} keyExtractor={(item) => item.id} renderItem={renderItem} />
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 20, backgroundColor: "#a0b3f3ff" },
-  title: { fontSize: 26, textAlign: "center", fontWeight: "bold", marginBottom: 20 },
-
-  input: {
-    borderWidth: 1,
-    borderColor: "#ccc",
-    padding: 8,
-    borderRadius: 6,
-    marginBottom: 10,
-    fontSize: 14,
-  },
-
-  addButton: {
-    backgroundColor: "#4b3ca5",
-    padding: 10,
-    borderRadius: 6,
-    alignItems: "center",
-    marginBottom: 20,
-  },
-
-  card: {
-    backgroundColor: "#fff",
-    padding: 15,
-    borderRadius: 10,
-    marginBottom: 15,
-    elevation: 2,
-  },
-  subject: { fontSize: 18, fontWeight: "bold", marginBottom: 5 },
-
-  smallInput: {
-    borderWidth: 1,
-    borderColor: "#ccc",
-    padding: 6,
-    borderRadius: 6,
-    fontSize: 14,
-    marginBottom: 8,
-  },
-
-  row: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    gap: 10,
-  },
-
-  editButton: {
-    backgroundColor: "#515ab1ff",
-    marginTop: 10,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 6,
-    alignSelf: "flex-end",
-  },
-  saveButton: {
-    backgroundColor: "#837afdff",
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 6,
-  },
-  cancelButton: {
-    backgroundColor: "#7396b4ff",
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 6,
-  },
-
-  buttonText: {
-    color: "white",
-    fontWeight: "bold",
-    fontSize: 13,
-  },
-
-  // Back Button
-  backButton: {
-    alignSelf: "flex-start",
-    backgroundColor: "#65586bff",
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 20,
-    marginBottom: 10,
-  },
-  backText: {
-    fontSize: 16,
-    color: "white",
-    fontWeight: "600",
-  },
+  container: { flex: 1, backgroundColor: "#a0b3f3ff", padding: 16 },
+  title: { fontSize: 24, textAlign: "center", fontWeight: "bold", marginBottom: 20, color: "#222" },
+  input: { borderWidth: 1, borderColor: "#ccc", padding: 10, borderRadius: 8, marginBottom: 10, backgroundColor: "#d0d7f5ff" },
+  addButton: { backgroundColor: "#65586bff", padding: 12, borderRadius: 10, alignItems: "center", marginBottom: 15 },
+  card: { backgroundColor: "#fff", padding: 12, borderRadius: 10, marginBottom: 10 },
+  subject: { fontSize: 16, fontWeight: "bold" },
+  timeText: { fontSize: 14, color: "#555", marginBottom: 8 },
+  row: { flexDirection: "row", justifyContent: "flex-end", gap: 10 },
+  editButton: { backgroundColor: "#837afd", padding: 6, borderRadius: 8 },
+  deleteButton: { backgroundColor: "#f56565", padding: 6, borderRadius: 8 },
+  saveButton: { backgroundColor: "#6fcf97", padding: 6, borderRadius: 8 },
+  cancelButton: { backgroundColor: "#6c757d", padding: 6, borderRadius: 8 },
+  buttonText: { color: "white", fontWeight: "bold" },
+  backButton: { alignSelf: "flex-start", backgroundColor: "#65586bff", paddingVertical: 8, paddingHorizontal: 16, borderRadius: 20, marginBottom: 10 },
+  backText: { fontSize: 16, color: "white", fontWeight: "600" },
 });

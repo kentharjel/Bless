@@ -1,42 +1,41 @@
 import { View, Text, StyleSheet, FlatList, TextInput, Pressable } from "react-native";
-import { useState } from "react";
+import { useState, useContext } from "react";
 import { useRouter } from "expo-router";
+import { UserContext } from "../../contexts/UserContext";
 
 export default function Goals() {
   const router = useRouter();
+  const { tasks, addTask, editTask, deleteTask } = useContext(UserContext); // ✅ use context
 
-  const [tasks, setTasks] = useState([]);
   const [input, setInput] = useState("");
   const [editingId, setEditingId] = useState(null);
   const [editText, setEditText] = useState("");
 
-  const addTask = () => {
-    if (input.trim()) {
-      setTasks([...tasks, { id: Date.now().toString(), text: input }]);
-      setInput("");
-    }
+  const handleAddTask = async () => {
+    if (!input.trim()) return;
+    await addTask(input);
+    setInput("");
   };
 
-  const deleteTask = (id) => {
-    setTasks(tasks.filter((task) => task.id !== id));
-  };
-
-  const startEditing = (task) => {
+  const handleStartEdit = (task) => {
     setEditingId(task.id);
     setEditText(task.text);
   };
 
-  const cancelEditing = () => {
+  const handleCancelEdit = () => {
     setEditingId(null);
     setEditText("");
   };
 
-  const saveEdit = (id) => {
-    if (editText.trim()) {
-      setTasks(tasks.map((task) => (task.id === id ? { ...task, text: editText } : task)));
-      setEditingId(null);
-      setEditText("");
-    }
+  const handleSaveEdit = async (id) => {
+    if (!editText.trim()) return;
+    await editTask(id, editText);
+    setEditingId(null);
+    setEditText("");
+  };
+
+  const handleDelete = async (id) => {
+    await deleteTask(id);
   };
 
   const renderItem = ({ item }) => (
@@ -49,10 +48,10 @@ export default function Goals() {
             onChangeText={setEditText}
           />
           <View style={styles.editButtons}>
-            <Pressable style={styles.saveButton} onPress={() => saveEdit(item.id)}>
+            <Pressable style={styles.saveButton} onPress={() => handleSaveEdit(item.id)}>
               <Text style={styles.buttonText}>Save</Text>
             </Pressable>
-            <Pressable style={styles.cancelButton} onPress={cancelEditing}>
+            <Pressable style={styles.cancelButton} onPress={handleCancelEdit}>
               <Text style={styles.cancelText}>Cancel</Text>
             </Pressable>
           </View>
@@ -61,10 +60,10 @@ export default function Goals() {
         <>
           <Text style={styles.task}>• {item.text}</Text>
           <View style={styles.taskButtons}>
-            <Pressable onPress={() => startEditing(item)} style={styles.editButton}>
+            <Pressable onPress={() => handleStartEdit(item)} style={styles.editButton}>
               <Text style={styles.buttonText}>Edit</Text>
             </Pressable>
-            <Pressable onPress={() => deleteTask(item.id)} style={styles.deleteButton}>
+            <Pressable onPress={() => handleDelete(item.id)} style={styles.deleteButton}>
               <Text style={styles.buttonText}>Delete</Text>
             </Pressable>
           </View>
@@ -89,24 +88,23 @@ export default function Goals() {
         onChangeText={setInput}
       />
 
-      <Pressable style={styles.button} onPress={addTask}>
+      <Pressable style={styles.button} onPress={handleAddTask}>
         <Text style={styles.buttonText}>Add Task</Text>
       </Pressable>
 
-      <FlatList
-        data={tasks}
-        renderItem={renderItem}
-        keyExtractor={(item) => item.id}
-      />
+      <FlatList data={tasks} renderItem={renderItem} keyExtractor={(item) => item.id} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 20, backgroundColor: "#a0b3f3ff" },
+  container: { 
+    flex: 1, 
+    padding: 20, 
+    paddingTop: 60, // ⬅ add extra top padding to push content down
+    backgroundColor: "#a0b3f3ff" 
+  },
   title: { fontSize: 26, textAlign: "center", fontWeight: "bold", marginBottom: 20 },
-  
-  /* 🔙 Back Button Style (uniform across app) */
   backButton: {
     backgroundColor: "#65586bff",
     paddingVertical: 10,
@@ -115,76 +113,18 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
     marginBottom: 10,
   },
-  backButtonText: {
-    color: "#fff",
-    fontSize: 16,
-    fontWeight: "600",
-  },
-
-  input: {
-    borderWidth: 1,
-    borderColor: "#ccc",
-    padding: 10,
-    marginBottom: 10,
-    borderRadius: 8,
-  },
-  button: {
-    backgroundColor: "#682988",
-    padding: 12,
-    borderRadius: 8,
-    alignItems: "center",
-    marginBottom: 20,
-  },
+  backButtonText: { color: "#fff", fontSize: 16, fontWeight: "600" },
+  input: { borderWidth: 1, borderColor: "#ccc", padding: 10, marginBottom: 10, borderRadius: 8 },
+  button: { backgroundColor: "#682988", padding: 12, borderRadius: 8, alignItems: "center", marginBottom: 20 },
   buttonText: { color: "white", fontWeight: "bold" },
-  taskContainer: {
-    backgroundColor: "#fff",
-    padding: 12,
-    borderRadius: 8,
-    marginBottom: 10,
-    borderWidth: 1,
-    borderColor: "#ddd",
-  },
+  taskContainer: { backgroundColor: "#fff", padding: 12, borderRadius: 8, marginBottom: 10, borderWidth: 1, borderColor: "#ddd" },
   task: { fontSize: 16, marginBottom: 8 },
-  taskButtons: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    gap: 10,
-  },
-  editButton: {
-    backgroundColor: "#1e90ff",
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 6,
-  },
-  deleteButton: {
-    backgroundColor: "#ec9797ff",
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 6,
-  },
-  editInput: {
-    borderWidth: 1,
-    borderColor: "#ccc",
-    padding: 8,
-    borderRadius: 6,
-    marginBottom: 10,
-  },
-  editButtons: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    gap: 10,
-  },
-  saveButton: {
-    backgroundColor: "#add6f8ff",
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 6,
-  },
-  cancelButton: {
-    backgroundColor: "#6c757d",
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 6,
-  },
+  taskButtons: { flexDirection: "row", justifyContent: "flex-end", gap: 10 },
+  editButton: { backgroundColor: "#1e90ff", paddingVertical: 6, paddingHorizontal: 12, borderRadius: 6 },
+  deleteButton: { backgroundColor: "#ec9797ff", paddingVertical: 6, paddingHorizontal: 12, borderRadius: 6 },
+  editInput: { borderWidth: 1, borderColor: "#ccc", padding: 8, borderRadius: 6, marginBottom: 10 },
+  editButtons: { flexDirection: "row", justifyContent: "flex-end", gap: 10 },
+  saveButton: { backgroundColor: "#add6f8ff", paddingVertical: 6, paddingHorizontal: 12, borderRadius: 6 },
+  cancelButton: { backgroundColor: "#6c757d", paddingVertical: 6, paddingHorizontal: 12, borderRadius: 6 },
   cancelText: { color: "white", fontWeight: "bold" },
 });

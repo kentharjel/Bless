@@ -1,17 +1,16 @@
-// Import the functions you need from the SDKs you need
+// firebaseConfig.js
 import { initializeApp } from "firebase/app";
-// TODO: Add SDKs for Firebase products that you want to use
-// https://firebase.google.com/docs/web/setup#available-libraries
+import { getFirestore } from "firebase/firestore";
 
-// Your web app's Firebase configuration
 const firebaseConfig = {
-  apiKey: "AIzaSyBHBcqBSE0254OmPxRKAw6ckI_uwjD0rJg",
-  authDomain: "antemaro-edutrack.firebaseapp.com",
-  projectId: "antemaro-edutrack",
-  storageBucket: "antemaro-edutrack.firebasestorage.app",
-  messagingSenderId: "76612352063",
-  appId: "1:76612352063:web:10457761900374e4ace08a"
+  apiKey: "AIzaSyBGP51NQsAjTeGI6H8gsuG_JhjF1LqzBuE",
+  authDomain: "edutrack-a64d3.firebaseapp.com",
+  projectId: "edutrack-a64d3",
+  storageBucket: "edutrack-a64d3.firebasestorage.app",
+  messagingSenderId: "565682586442",
+  appId: "1:565682586442:web:3f880db0bd6df95f7cb7b3",
 };
 
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
+export const db = getFirestore(app); // ✅ Firestore instance

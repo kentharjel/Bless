@@ -1,4 +1,4 @@
-import { Link } from "expo-router";
+import { Link, router } from "expo-router";
 import { View, Text, StyleSheet, Pressable } from "react-native";
 
 const Home = () => {
@@ -8,41 +8,41 @@ const Home = () => {
       <Text style={styles.subtitle}>Stay on track, stay ahead.</Text>
 
       <View style={styles.grid}>
-        <Link href="/profile" asChild>
-          <Pressable style={styles.button}>
+        
+          <Pressable style={styles.button} onPress={() => router.push('/(tabs)/profile')}>
             <Text style={styles.buttonText}>👩 Profile</Text>
           </Pressable>
-        </Link>
+        
 
-        <Link href="/schedule" asChild>
-          <Pressable style={styles.button}>
+        
+          <Pressable style={styles.button} onPress={() => router.push('/(tabs)/schedule')}>
             <Text style={styles.buttonText}>📅 Class Schedule</Text>
           </Pressable>
-        </Link>
+        
 
-        <Link href="/attendance" asChild>
-          <Pressable style={styles.button}>
+        
+          <Pressable style={styles.button} onPress={() => router.push('/(tabs)/attendance')}>
             <Text style={styles.buttonText}>📊 Attendance</Text>
           </Pressable>
-        </Link>
+        
 
-        <Link href="/to-do" asChild>
-          <Pressable style={styles.button}>
+        
+          <Pressable style={styles.button} onPress={() => router.push('/(tabs)/to-do')}>
             <Text style={styles.buttonText}>💭 To-Do</Text>
           </Pressable>
-        </Link>
+        
 
-        <Link href="/grades" asChild>
-          <Pressable style={styles.button}>
+       
+          <Pressable style={styles.button} onPress={() => router.push('/(tabs)/grades')}>
             <Text style={styles.buttonText}>📝 View Grades</Text>
           </Pressable>
-        </Link>
+        
 
-        <Link href="/announcements" asChild>
-          <Pressable style={styles.button}>
+        
+          <Pressable style={styles.button} onPress={() => router.push('/(tabs)/announcements')}>
             <Text style={styles.buttonText}>📢 Announcements</Text>
           </Pressable>
-        </Link>
+        
       </View>
     </View>
   );

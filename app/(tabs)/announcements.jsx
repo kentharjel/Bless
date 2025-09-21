@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useContext, useState } from "react";
 import {
   View,
   Text,
@@ -10,41 +10,36 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context"; // ✅ import
 import { useRouter } from "expo-router";
+import { UserContext } from "../../contexts/UserContext";
 
 export default function Announcements() {
   const router = useRouter();
-  const EMOJI = "📢 ";
+  const {
+    announcements,
+    addAnnouncement,
+    editAnnouncement,
+    deleteAnnouncement,
+  } = useContext(UserContext);
 
-  const [announcements, setAnnouncements] = useState([
-    { id: "1", text: "📢 No classes on Friday (Holiday)" },
-    { id: "2", text: "📢 Midterm exams start next week" },
-    { id: "3", text: "📢 Submission for projects is Sept 30" },
-  ]);
+  const EMOJI = "📢 ";
   const [inputText, setInputText] = useState("");
   const [editingId, setEditingId] = useState(null);
 
-  const handleSave = () => {
+  const handleSave = async () => {
     let text = inputText.trim();
     if (!text) {
       Alert.alert("Oops!", "Please enter an announcement.");
       return;
     }
-
-    if (!text.startsWith(EMOJI)) {
-      text = EMOJI + text;
-    }
+    if (!text.startsWith(EMOJI)) text = EMOJI + text;
 
     if (editingId) {
-      setAnnouncements((prev) =>
-        prev.map((item) =>
-          item.id === editingId ? { ...item, text } : item
-        )
-      );
+      await editAnnouncement(editingId, text);
       setEditingId(null);
     } else {
-      const newAnn = { id: Date.now().toString(), text };
-      setAnnouncements((prev) => [newAnn, ...prev]);
+      await addAnnouncement(text);
     }
     setInputText("");
   };
@@ -55,13 +50,7 @@ export default function Announcements() {
       {
         text: "Delete",
         style: "destructive",
-        onPress: () => {
-          setAnnouncements((prev) => prev.filter((item) => item.id !== id));
-          if (editingId === id) {
-            setEditingId(null);
-            setInputText("");
-          }
-        },
+        onPress: () => deleteAnnouncement(id),
       },
     ]);
   };
@@ -72,64 +61,76 @@ export default function Announcements() {
   };
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-      style={styles.container}
-    >
-      {/* 🔙 Back Button */}
-      <TouchableOpacity
-        onPress={() => router.push("/home")}
-        style={styles.backButton}
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#a0b3f3ff" }}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        style={styles.container}
       >
-        <Text style={styles.backButtonText}>← Back</Text>
-      </TouchableOpacity>
-
-      <Text style={styles.header}>📢 Announcements</Text>
-
-      <View style={styles.inputWrapper}>
-        <TextInput
-          placeholder="Write your announcement..."
-          style={styles.input}
-          value={inputText}
-          onChangeText={setInputText}
-          multiline
-        />
-        <TouchableOpacity style={styles.button} onPress={handleSave}>
-          <Text style={styles.buttonText}>
-            {editingId ? "Update" : "Add"}
-          </Text>
+        {/* 🔙 Back Button */}
+        <TouchableOpacity
+          onPress={() => router.push("/home")}
+          style={styles.backButton}
+        >
+          <Text style={styles.backButtonText}>← Back</Text>
         </TouchableOpacity>
-      </View>
 
-      <FlatList
-        data={announcements}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={{ paddingBottom: 20 }}
-        renderItem={({ item }) => (
-          <View style={styles.card}>
-            <Text style={styles.text}>{item.text}</Text>
-            <View style={styles.actions}>
-              <TouchableOpacity
-                style={[styles.actionButton, { backgroundColor: "#74a4fcff" }]}
-                onPress={() => handleEdit(item)}
-              >
-                <Text style={[styles.actionText, { color: "#fff" }]}>Edit</Text>
-              </TouchableOpacity>
+        <Text style={styles.header}>📢 Announcements</Text>
+
+        {/* Input + Button */}
+        <View style={styles.inputWrapper}>
+          <TextInput
+            placeholder="Write your announcement..."
+            style={styles.input}
+            value={inputText}
+            onChangeText={setInputText}
+            multiline
+          />
+          <TouchableOpacity style={styles.button} onPress={handleSave}>
+            <Text style={styles.buttonText}>
+              {editingId ? "Update" : "Add"}
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* List */}
+        <FlatList
+          data={announcements}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={{ paddingBottom: 20 }}
+          renderItem={({ item }) => (
+            <View style={styles.card}>
+              <Text style={styles.text}>{item.text}</Text>
+              <View style={styles.actions}>
+                <TouchableOpacity
+                  style={[styles.actionButton, { backgroundColor: "#74a4fcff" }]}
+                  onPress={() => handleEdit(item)}
+                >
+                  <Text style={[styles.actionText, { color: "#fff" }]}>
+                    Edit
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.actionButton, { backgroundColor: "#f87171" }]}
+                  onPress={() => handleDelete(item.id)}
+                >
+                  <Text style={[styles.actionText, { color: "#fff" }]}>
+                    Delete
+                  </Text>
+                </TouchableOpacity>
+              </View>
             </View>
-          </View>
-        )}
-      />
-    </KeyboardAvoidingView>
+          )}
+        />
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#a0b3f3ff",
-    padding: 20,
+    padding: 20, // ✅ gives breathing space
   },
-  /* 🔙 Same back button style as Attendance */
   backButton: {
     backgroundColor: "#65586bff",
     paddingVertical: 10,

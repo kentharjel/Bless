@@ -1,17 +1,12 @@
 import React, { useState } from "react";
-import {
-  View,
-  Text,
-  TextInput,
-  Pressable,
-  StyleSheet,
-  Alert,
-} from "react-native";
+import { View, Text, TextInput, Pressable, StyleSheet, Alert } from "react-native";
 import { useRouter } from "expo-router";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useUser } from "../hooks/useUser"; // make sure the path is correct
 
 export default function Signup() {
   const router = useRouter();
+  const { signupUser, loading } = useUser();
+
   const [name, setName] = useState("");
   const [strand, setStrand] = useState("");
   const [grade, setGrade] = useState("");
@@ -19,22 +14,12 @@ export default function Signup() {
   const [password, setPassword] = useState("");
 
   const handleSignup = async () => {
-    if (!name || !strand || !grade || !email || !password) {
-      Alert.alert("⚠️ Please fill all fields");
-      return;
-    }
-
     try {
-      const userData = { name, strand, grade, email, password };
-
-      // ✅ Save user data
-      await AsyncStorage.setItem(`user_${email}`, JSON.stringify(userData));
-
+      await signupUser({ name, strand, grade, email, password });
       Alert.alert("✅ Success", "Account created! Please login.");
-      router.replace("/login"); // go to login after signup
+      router.replace("/login");
     } catch (e) {
-      console.error(e);
-      Alert.alert("Error", "Something went wrong. Try again.");
+      Alert.alert("⚠️ Error", e.message);
     }
   };
 
@@ -77,12 +62,21 @@ export default function Signup() {
           style={styles.input}
         />
 
-        <Pressable style={styles.button} onPress={handleSignup}>
-          <Text style={styles.buttonText}>Sign Up</Text>
+        {/* Sign Up Button */}
+        <Pressable
+          style={styles.button}
+          onPress={handleSignup}
+          disabled={loading}
+        >
+          <Text style={styles.buttonText}>{loading ? "Creating..." : "Sign Up"}</Text>
         </Pressable>
 
-        <Pressable onPress={() => router.push("login")}>
-          <Text style={styles.link}>Already have an account? Log In</Text>
+        {/* Navigate to Login */}
+        <Pressable
+          style={[styles.button, { backgroundColor: "transparent" }]}
+          onPress={() => router.push("/login")}
+        >
+          <Text style={styles.buttonText2}>Already have an account? Sign In</Text>
         </Pressable>
       </View>
     </View>
@@ -109,5 +103,5 @@ const styles = StyleSheet.create({
     marginVertical: 10,
   },
   buttonText: { color: "white", fontWeight: "bold" },
-  link: { color: "#957cf0ff", marginTop: 10 },
+  buttonText2: { color: "#907df8ff", fontWeight: "bold" },
 });

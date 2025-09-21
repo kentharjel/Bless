@@ -1,77 +1,54 @@
-import { View, Text, StyleSheet, TextInput, Pressable, FlatList, TouchableOpacity } from "react-native";
-import { useState } from "react";
+import { View, Text, TextInput, Pressable, FlatList, TouchableOpacity, StyleSheet } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useState, useContext } from "react";
 import { useNavigation } from "@react-navigation/native";
+import { UserContext } from "../../contexts/UserContext";
 
 export default function Grades() {
   const navigation = useNavigation();
-
-  const [grades, setGrades] = useState([
-    { id: "1", subject: "Mathematics", grade: "90%" },
-    { id: "2", subject: "Filipino", grade: "91%" },
-    { id: "3", subject: "MAPEH", grade: "81%" },
-    { id: "4", subject: "Science", grade: "85%" },
-    { id: "5", subject: "English", grade: "88%" },
-  ]);
+  const { grades, addGrade, editGrade, deleteGrade } = useContext(UserContext);
 
   const [subjectInput, setSubjectInput] = useState("");
   const [gradeInput, setGradeInput] = useState("");
   const [editingId, setEditingId] = useState(null);
   const [editSubject, setEditSubject] = useState("");
-  const [editGrade, setEditGrade] = useState("");
+  const [editGradeInput, setEditGradeInput] = useState("");
 
-  const addGrade = () => {
-    if (subjectInput.trim() && gradeInput.trim()) {
-      setGrades([
-        ...grades,
-        {
-          id: Date.now().toString(),
-          subject: subjectInput,
-          grade: gradeInput + "%",
-        },
-      ]);
-      setSubjectInput("");
-      setGradeInput("");
-    }
-  };
-
-  const deleteGrade = (id) => {
-    setGrades(grades.filter((item) => item.id !== id));
+  const handleAddGrade = async () => {
+    if (!subjectInput.trim() || !gradeInput.trim()) return;
+    await addGrade(subjectInput, gradeInput);
+    setSubjectInput("");
+    setGradeInput("");
   };
 
   const startEditing = (item) => {
     setEditingId(item.id);
     setEditSubject(item.subject);
-    setEditGrade(item.grade.replace("%", ""));
+    setEditGradeInput(item.grade.replace("%", ""));
   };
 
-  const cancelEditing = () => {
+  const saveEdit = async (id) => {
+    await editGrade(id, editSubject, editGradeInput);
     setEditingId(null);
     setEditSubject("");
-    setEditGrade("");
+    setEditGradeInput("");
   };
 
-  const saveEdit = (id) => {
-    if (editSubject.trim() && editGrade.trim()) {
-      setGrades(
-        grades.map((item) =>
-          item.id === id
-            ? { ...item, subject: editSubject, grade: editGrade + "%" }
-            : item
-        )
-      );
-      cancelEditing();
-    }
+  const cancelEdit = () => {
+    setEditingId(null);
+    setEditSubject("");
+    setEditGradeInput("");
+  };
+
+  const handleDelete = async (id) => {
+    await deleteGrade(id);
   };
 
   const getGradeStyle = (gradeString) => {
     const gradeValue = parseInt(gradeString.replace("%", ""));
-    if (gradeValue <= 74) {
-      return { color: "red" };
-    } else if (gradeValue >= 80) {
-      return { color: "#682988" };
-    } else {
-      return { color: "#555" };
-    }
+    if (gradeValue <= 74) return { color: "red" };
+    if (gradeValue >= 80) return { color: "#682988" };
+    return { color: "#222" };
   };
 
   const renderItem = ({ item }) => (
@@ -86,8 +63,8 @@ export default function Grades() {
           />
           <TextInput
             style={styles.input}
-            value={editGrade}
-            onChangeText={setEditGrade}
+            value={editGradeInput}
+            onChangeText={setEditGradeInput}
             placeholder="Grade"
             keyboardType="numeric"
           />
@@ -95,7 +72,7 @@ export default function Grades() {
             <Pressable style={styles.saveButton} onPress={() => saveEdit(item.id)}>
               <Text style={styles.buttonText}>Update</Text>
             </Pressable>
-            <Pressable style={styles.cancelButton} onPress={cancelEditing}>
+            <Pressable style={styles.cancelButton} onPress={cancelEdit}>
               <Text style={styles.buttonText}>Cancel</Text>
             </Pressable>
           </View>
@@ -104,15 +81,13 @@ export default function Grades() {
         <>
           <Text style={styles.subject}>
             {item.subject}:{" "}
-            <Text style={[styles.grade, getGradeStyle(item.grade)]}>
-              {item.grade}
-            </Text>
+            <Text style={[styles.grade, getGradeStyle(item.grade)]}>{item.grade}</Text>
           </Text>
           <View style={styles.row}>
             <Pressable style={styles.editButton} onPress={() => startEditing(item)}>
               <Text style={styles.buttonText}>Edit</Text>
             </Pressable>
-            <Pressable style={styles.deleteButton} onPress={() => deleteGrade(item.id)}>
+            <Pressable style={styles.deleteButton} onPress={() => handleDelete(item.id)}>
               <Text style={styles.buttonText}>Delete</Text>
             </Pressable>
           </View>
@@ -122,12 +97,8 @@ export default function Grades() {
   );
 
   return (
-    <View style={styles.container}>
-      {/* Back Button */}
-      <TouchableOpacity 
-        style={styles.backButton} 
-        onPress={() => navigation.navigate("home")}
-      >
+    <SafeAreaView style={styles.container}>
+      <TouchableOpacity style={styles.backButton} onPress={() => navigation.navigate("home")}>
         <Text style={styles.backText}>← Back</Text>
       </TouchableOpacity>
 
@@ -146,94 +117,29 @@ export default function Grades() {
         onChangeText={setGradeInput}
         keyboardType="numeric"
       />
-      <Pressable style={styles.addButton} onPress={addGrade}>
+      <Pressable style={styles.addButton} onPress={handleAddGrade}>
         <Text style={styles.buttonText}>Add Grade</Text>
       </Pressable>
 
-      <FlatList
-        data={grades}
-        keyExtractor={(item) => item.id}
-        renderItem={renderItem}
-      />
-    </View>
+      <FlatList data={grades} keyExtractor={(item) => item.id} renderItem={renderItem} />
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 20, backgroundColor: "#a0b3f3ff" },
-  title: { fontSize: 26, textAlign: "center", fontWeight: "bold", marginBottom: 20 },
-
-  input: {
-    borderWidth: 1,
-    borderColor: "#ccc",
-    padding: 10,
-    borderRadius: 8,
-    marginBottom: 10,
-  },
-
-  addButton: {
-    backgroundColor: "#682988",
-    padding: 12,
-    borderRadius: 8,
-    alignItems: "center",
-    marginBottom: 20,
-  },
-
-  card: {
-    padding: 15,
-    borderRadius: 10,
-    backgroundColor: "#f0f0f0",
-    marginBottom: 12,
-  },
-  subject: { fontSize: 18, marginBottom: 10 },
-  grade: {
-    fontWeight: "bold",
-  },
-
-  row: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    gap: 10,
-  },
-
-  editButton: {
-    backgroundColor: "#9ac8f7ff",
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 6,
-  },
-  deleteButton: {
-    backgroundColor: "#7ea7ffff",
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 6,
-  },
-  saveButton: {
-    backgroundColor: "#7ecef3ff",
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 6,
-  },
-  cancelButton: {
-    backgroundColor: "#6c757d",
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 6,
-  },
+  container: { flex: 1, backgroundColor: "#a0b3f3ff", padding: 16 },
+  title: { fontSize: 24, textAlign: "center", fontWeight: "bold", marginBottom: 20, color: "#222" },
+  input: { borderWidth: 1, borderColor: "#ccc", padding: 10, borderRadius: 8, marginBottom: 10, backgroundColor: "#d0d7f5ff" },
+  addButton: { backgroundColor: "#65586bff", padding: 12, borderRadius: 10, alignItems: "center", marginBottom: 15 },
+  card: { backgroundColor: "#fff", padding: 12, borderRadius: 10, marginBottom: 10 },
+  subject: { fontSize: 16, marginBottom: 8 },
+  grade: { fontWeight: "bold" },
+  row: { flexDirection: "row", justifyContent: "flex-end", gap: 10 },
+  editButton: { backgroundColor: "#837afd", padding: 6, borderRadius: 8 },
+  deleteButton: { backgroundColor: "#f56565", padding: 6, borderRadius: 8 },
+  saveButton: { backgroundColor: "#6fcf97", padding: 6, borderRadius: 8 },
+  cancelButton: { backgroundColor: "#6c757d", padding: 6, borderRadius: 8 },
   buttonText: { color: "white", fontWeight: "bold" },
-
-  /* 🔙 Back Button Style */
-  backButton: {
-    alignSelf: "flex-start",
-    backgroundColor: "#65586bff",
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 20,
-    marginBottom: 10,
-  },
-  backText: {
-    fontSize: 16,
-    color: "white",
-    fontWeight: "600",
-  },
+  backButton: { alignSelf: "flex-start", backgroundColor: "#65586bff", paddingVertical: 8, paddingHorizontal: 16, borderRadius: 20, marginBottom: 10 },
+  backText: { fontSize: 16, color: "white", fontWeight: "600" },
 });
